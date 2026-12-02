@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FrameLab · 你的设备能流畅运行 GTA VI 吗？</title>
+  <meta name="description" content="在浏览器里实测 GPU、CPU 与真实帧率，约 10 秒给出综合得分与 GTA VI 推荐画质。免安装，数据不出本机。">
+  <meta property="og:title" content="FrameLab · 你的设备能流畅运行 GTA VI 吗？">
+  <meta property="og:description" content="约 10 秒实测 GPU、CPU 与真实帧率，给出 GTA VI 推荐画质。">
+  <meta name="theme-color" content="#0a0c0f">
+  <link rel="icon" id="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1216'/%3E%3Cpath d='M7 21 L12 14 L16 18 L21 9 L25 13' fill='none' stroke='%23c8ff3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0c0f; --panel: #11151a; --panel2: #161b21; --line: #232b34; --text: #e9eef3; --muted: #8b97a4;
+      --accent: #c8ff3e; --accent2: #5ee1ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 4px; }
+    h1, h2, h3, p, ul { margin: 0; }
+    ul { padding: 0; list-style: none; }
+
+    /* ---------- 伪装页 ---------- */
+    .site { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; }
+    .site::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(60% 50% at 80% 0%, #c8ff3e1c, transparent 70%),
+        radial-gradient(50% 40% at 0% 30%, #5ee1ff14, transparent 70%),
+        linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 48px 48px,
+        linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0 / 48px 48px;
+      -webkit-mask-image: linear-gradient(#000 40%, transparent 95%); mask-image: linear-gradient(#000 40%, transparent 95%);
+    }
+    .wrap { width: min(1180px, 100% - 64px); margin-inline: auto; }
+    .mono { font-family: "SF Mono", Consolas, "Cascadia Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 72px; border-bottom: 1px solid #ffffff0f; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; }
+    .logo { width: 30px; height: 30px; border-radius: 8px; background: #0e1216; border: 1px solid var(--line); display: grid; place-items: center; }
+    .brand small { color: var(--muted); font-weight: 500; margin-left: 4px; }
+    .links { display: flex; gap: 26px; color: var(--muted); font-size: .9rem; }
+    .links span:first-child { color: var(--text); }
+    .ver { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .78rem; white-space: nowrap; }
+    .ver b { color: var(--accent); font-weight: 600; }
+    .hero { display: grid; grid-template-columns: 1fr 470px; gap: clamp(28px, 5vw, 72px); align-items: center; padding-block: clamp(36px, 8vh, 88px) 40px; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #c8ff3e12; border: 1px solid #c8ff3e33; color: var(--accent); font-size: .82rem; font-weight: 600; }
+    .kicker i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: blink 1.6s infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+    h1 { margin: 22px 0 18px; font-size: clamp(2.5rem, 5.4vw, 4.6rem); line-height: 1.08; letter-spacing: -.035em; font-weight: 800; }
+    h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lede { max-width: 34em; color: var(--muted); font-size: 1.06rem; line-height: 1.8; }
+    .cta-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 32px; }
+    .cta {
+      display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 28px; border: 0; border-radius: 12px;
+      background: var(--accent); color: #0a0c0f; font-weight: 800; font-size: 1.05rem;
+      box-shadow: 0 10px 34px #c8ff3e40, inset 0 -2px 0 #0000002a; transition: transform .15s, box-shadow .15s;
+    }
+    .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 40px #c8ff3e59, inset 0 -2px 0 #0000002a; }
+    .cta:active { transform: translateY(1px); }
+    .cta:disabled { opacity: .55; cursor: default; transform: none; box-shadow: none; }
+    .eta { color: var(--muted); font-size: .88rem; }
+    .trust { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 30px; color: var(--muted); font-size: .86rem; }
+    .trust li { display: flex; align-items: center; gap: 7px; }
+    .trust li::before { content: "✓"; color: var(--accent); font-weight: 700; }
+    .trust b { color: var(--text); font-weight: 600; }
+    .card {
+      background: linear-gradient(180deg, #151a20, #0f1317); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 30px 80px #00000080, inset 0 1px 0 #ffffff0d; padding: 22px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .86rem; color: var(--muted); }
+    .card-head strong { color: var(--text); font-weight: 600; }
+    .status { padding: 4px 10px; border-radius: 999px; background: #ffffff0a; border: 1px solid var(--line); font-size: .76rem; }
+    .status.live { color: var(--accent); border-color: #c8ff3e44; background: #c8ff3e10; }
+    .gauge-row { display: grid; grid-template-columns: 168px 1fr; gap: 20px; align-items: center; margin: 18px 0 16px; }
+    .gauge { position: relative; width: 168px; height: 168px; }
+    .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .gauge .track { fill: none; stroke: #1d242c; stroke-width: 10; }
+    .gauge .arc { fill: none; stroke: url(#arcGrad); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 515.2; stroke-dashoffset: 515.2; transition: stroke-dashoffset .25s; filter: drop-shadow(0 0 6px #c8ff3e66); }
+    .gauge-center { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; text-align: center; }
+    .pct { display: inline-block; font-size: 2.5rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+    .pct.twitch { animation: twitch .09s steps(2) infinite; color: #ff4d5e; }
+    @keyframes twitch { 50% { transform: translate(2px, -1px) rotate(-3deg) scale(1.08); } }
+    .gauge-label { margin-top: 6px; color: var(--muted); font-size: .74rem; max-width: 120px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+    .stats div { padding: 10px 12px; border-radius: 10px; background: #0b0e12; border: 1px solid #1c232b; min-width: 0; }
+    .stats dt { color: var(--muted); font-size: .72rem; }
+    .stats dd { margin: 4px 0 0; font-size: 1.12rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stats dd.hl { color: var(--accent); }
+    .plot { height: 46px; display: grid; align-items: end; grid-template-columns: repeat(24, 1fr); gap: 3px; padding: 0 2px; border-bottom: 1px solid #1d242c; }
+    .plot i { height: var(--level, 4%); background: linear-gradient(var(--accent2), #5ee1ff40); border-radius: 2px 2px 0 0; transition: height .15s; }
+    .plot-cap { display: flex; justify-content: space-between; margin: 6px 0 14px; color: #66727e; font-size: .7rem; }
+    .stages { display: grid; gap: 2px; }
+    .stages li { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid #1a2027; font-size: .88rem; color: #6c7884; }
+    .stages li:first-child { border-top: 0; }
+    .stages .ico { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #2a333d; }
+    .stages li.run { color: var(--text); }
+    .stages li.run .ico { border-color: var(--accent) transparent var(--accent) var(--accent); animation: spin .7s linear infinite; }
+    .stages li.done { color: #c6ced6; }
+    .stages li.done .ico { border: 0; background: var(--accent); -webkit-mask: none; position: relative; }
+    .stages li.done .ico::after { content: ""; position: absolute; left: 4.5px; top: 2px; width: 4px; height: 7px; border: solid #0a0c0f; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .stages .val { font-size: .82rem; color: var(--muted); }
+    .stages li.done .val { color: var(--accent); }
+    .device { margin: 14px 0 0; padding-top: 14px; border-top: 1px dashed #232b34; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .8rem; }
+    .device dt { color: #66727e; }
+    .device dd { margin: 0; text-align: right; color: #c6ced6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board { padding-block: 10px 56px; }
+    .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+    .board-head h2 { font-size: 1.05rem; font-weight: 700; }
+    .board-head span { color: var(--muted); font-size: .82rem; }
+    .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .row { padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid #1c232b; }
+    .row b { display: block; font-size: .92rem; font-weight: 600; }
+    .row span { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+    .row em { font-style: normal; color: var(--accent); }
+    .foot { display: flex; justify-content: space-between; gap: 16px; padding-block: 22px; border-top: 1px solid #ffffff0f; color: #5d6873; font-size: .78rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; }
+      .links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: calc(100% - 32px); }
+      .nav { min-height: 60px; }
+      .brand small, .ver { display: none; }
+      .hero { padding-block: 28px 28px; gap: 28px; }
+      h1 { margin: 18px 0 14px; }
+      .cta { width: 100%; justify-content: center; }
+      .eta { width: 100%; text-align: center; margin-top: -6px; }
+      .card { padding: 16px; border-radius: 16px; }
+      .gauge-row { grid-template-columns: 128px 1fr; gap: 14px; }
+      .gauge { width: 128px; height: 128px; }
+      .pct { font-size: 1.9rem; }
+      .stats dd { font-size: 1rem; }
+      .foot { flex-direction: column; }
+    }
+
+    /* ---------- 67 现场 ---------- */
+    body.revealed { overflow: hidden; background: #000; overscroll-behavior: none; }
+    .party {
+      position: fixed; inset: 0; overflow: hidden; background: #000; color: #fff;
+      font-family: Impact, "Arial Black", "Microsoft YaHei", "PingFang SC", sans-serif;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent; cursor: crosshair;
+    }
+    .world { position: absolute; inset: -6%; overflow: hidden; will-change: transform; background: #2a0030; }
+    /* 性能：背景不用 blur/filter，靠一层半透明色块压暗和变色；整个现场没有 mix-blend-mode */
+    .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; transform: scale(1.1); }
+    .world[data-tint="1"] .bg { transform: scale(1.1) scaleX(-1); }
+    .world[data-tint="2"] .bg { transform: scale(1.25); }
+    .world[data-tint="3"] .bg { transform: scale(1.15) rotate(4deg); }
+    .shade { position: absolute; inset: 0; background: rgba(24, 0, 34, .64); pointer-events: none; }
+    .world[data-tint="1"] .shade { background: rgba(0, 12, 48, .62); }
+    .world[data-tint="2"] .shade { background: rgba(48, 0, 4, .6); }
+    .world[data-tint="3"] .shade { background: rgba(0, 30, 12, .62); }
+    .world.inv .shade { background: rgba(150, 0, 120, .5); }
+    .world.inv .bg { transform: scale(1.35) scaleX(-1); }
+    .rays {
+      position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+      background: repeating-conic-gradient(#ffee00 0 9deg, transparent 9deg 18deg, #ff00c8 18deg 27deg, transparent 27deg 36deg);
+      opacity: .08; animation: spin 16s linear infinite; pointer-events: none; will-change: transform;
+    }
+    .lite .rays, .lite .grain { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .meme {
+      position: absolute; left: 0; top: 0; will-change: transform; image-rendering: pixelated; pointer-events: none;
+      border: 5px solid #fff; outline: 3px solid #000; box-shadow: 9px 9px 0 #ff00c8;
+    }
+    div.meme { display: grid; place-items: center; background: #ff00c8; color: #ff0; font-size: 12vmin; -webkit-text-stroke: .05em #000; }
+    .fire { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+    .fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+    .center { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+    .stack { position: relative; display: grid; justify-items: center; will-change: transform; }
+    .heromeme {
+      position: relative; width: min(70vw, 82vh); aspect-ratio: 4 / 3; overflow: hidden; background: #000;
+      border: 7px solid #fff; outline: 4px solid #000; box-shadow: 16px 16px 0 #ff00c8, -12px -12px 0 #00e5ff;
+    }
+    @media (orientation: portrait) { .heromeme { width: 86vw; aspect-ratio: 3 / 4; max-height: 64vh; } }
+    .heromeme img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; image-rendering: pixelated;
+    }
+    .heromeme img.on { display: block; }
+    .big67 {
+      position: absolute; top: -.38em; left: 50%; transform: translateX(-50%) rotate(-7deg);
+      font-size: min(30vw, 27vh); line-height: 1; letter-spacing: -.02em; color: #fff;
+      -webkit-text-stroke: .05em #000; paint-order: stroke fill;
+      text-shadow: .05em .05em 0 #ff0033, -.05em -.04em 0 #00e5ff, .09em .1em 0 #000;
+    }
+    .chant {
+      position: absolute; bottom: -.45em; left: 50%; transform: translateX(-50%) rotate(3deg); white-space: nowrap;
+      color: #faff00; font-size: min(9vw, 8vh); line-height: 1.05; text-align: center;
+      -webkit-text-stroke: .08em #000; paint-order: stroke fill; text-shadow: .06em .06em 0 #ff00c8;
+    }
+    .pop {
+      position: absolute; white-space: nowrap; pointer-events: none; line-height: 1;
+      -webkit-text-stroke: .07em #000; paint-order: stroke fill; text-shadow: .07em .07em 0 #000;
+      transform: translate(-50%, -50%) rotate(var(--r)) scale(3); opacity: 0;
+      animation: pop 1.25s cubic-bezier(.2, 1.6, .4, 1) forwards;
+    }
+    @keyframes pop {
+      0% { transform: translate(-50%, -50%) rotate(var(--r)) scale(3.2); opacity: 0; }
+      14% { transform: translate(-50%, -50%) rotate(var(--r)) scale(.9); opacity: 1; }
+      24% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.06); }
+      80% { opacity: 1; }
+      100% { transform: translate(-50%, -50%) rotate(calc(var(--r) * -1)) scale(1.35); opacity: 0; }
+    }
+    .ticker {
+      position: absolute; left: 0; right: 0; overflow: hidden; white-space: nowrap; background: #000;
+      color: #fff200; font-size: clamp(1.2rem, 4.2vmin, 3rem); line-height: 1.15; pointer-events: none;
+    }
+    .ticker.top { top: 0; padding-top: env(safe-area-inset-top, 0px); border-bottom: 4px solid #ff0019; }
+    .ticker.bottom { bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 4px solid #00e5ff; color: #fff; }
+    .ticker span { display: inline-block; animation: tick 9s linear infinite; }
+    .ticker.bottom span { animation-direction: reverse; animation-duration: 11s; }
+    @keyframes tick { to { transform: translateX(-50%); } }
+    .grain {
+      position: absolute; inset: -160px; pointer-events: none; opacity: .09;
+      background-size: 160px 160px; image-rendering: pixelated; will-change: transform;
+    }
+    .flash { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
+    .impact {
+      position: fixed; z-index: 20; top: 0; left: 0; pointer-events: none; line-height: 1; white-space: nowrap;
+      font: 900 1rem/1 Impact, "Arial Black", sans-serif; color: #fff; -webkit-text-stroke: .05em #000;
+      paint-order: stroke fill; text-shadow: .05em .035em #ff270f, -.05em -.03em #00c7ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="site" id="cover">
+    <header class="wrap nav">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 32 32"><path d="M5 22 L11 13 L16 18 L22 7 L27 12" fill="none" stroke="#c8ff3e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        FrameLab <small>AI 设备性能检测</small>
+      </div>
+      <nav class="links" aria-hidden="true"><span>性能检测</span><span>显卡天梯</span><span>游戏画质预测</span><span>开发者</span></nav>
+      <span class="ver mono">v4.2 · <b>GTA VI 档位库已更新</b></span>
+    </header>
+    <main class="wrap hero">
+      <section>
+        <span class="kicker"><i></i>GTA VI 画质预测 · 新上线</span>
+        <h1>你的设备<br><em>能跑 GTA VI 吗？</em></h1>
+        <p class="lede">在浏览器里实测 GPU 光栅化、CPU 多线程与真实帧率，约 10 秒给出综合得分和推荐画质档位。免安装，所有计算都在本机完成。</p>
+        <div class="cta-row">
+          <button class="cta" id="start" type="button">开始检测 <span aria-hidden="true">→</span></button>
+          <span class="eta">约 10 秒 · 检测时自动全屏</span>
+        </div>
+        <ul class="trust">
+          <li>WebGL 2 实测</li><li>数据不出本机</li><li>累计 <b class="mono">2,676,767</b> 次检测</li>
+        </ul>
+        <noscript>请启用 JavaScript 以开始检测。</noscript>
+      </section>
+      <section class="card" id="console" aria-label="检测控制台">
+        <div class="card-head"><strong>检测控制台</strong><span class="status" id="mode">待机</span></div>
+        <div class="gauge-row">
+          <div class="gauge" id="progress" role="progressbar" aria-label="检测进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <svg viewBox="0 0 184 184" aria-hidden="true">
+              <defs><linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8ff3e"/><stop offset="1" stop-color="#5ee1ff"/></linearGradient></defs>
+              <circle class="track" cx="92" cy="92" r="82"/>
+              <circle class="arc" id="arc" cx="92" cy="92" r="82"/>
+            </svg>
+            <div class="gauge-center"><span class="pct mono" id="percent">0%</span><span class="gauge-label" id="label">点击开始检测</span></div>
+          </div>
+          <dl class="stats">
+            <div><dt>平均帧率</dt><dd class="mono" id="fps">—</dd></div>
+            <div><dt>P95 帧时间</dt><dd class="mono" id="p95">—</dd></div>
+            <div><dt>综合得分</dt><dd class="mono hl" id="score">—</dd></div>
+            <div><dt>推荐画质</dt><dd id="tier">—</dd></div>
+          </dl>
+        </div>
+        <div class="plot" id="plot" aria-hidden="true"></div>
+        <div class="plot-cap mono"><span>帧时间 · 最近 24 帧</span><span id="scale">ms</span></div>
+        <ul class="stages" id="stages"></ul>
+        <dl class="device mono">
+          <dt>GPU</dt><dd id="d-gpu">读取中…</dd>
+          <dt>CPU</dt><dd id="d-cpu">—</dd>
+          <dt>内存</dt><dd id="d-mem">—</dd>
+          <dt>屏幕</dt><dd id="d-screen">—</dd>
+        </dl>
+      </section>
+    </main>
+    <section class="wrap board" aria-label="最近检测">
+      <div class="board-head"><h2>最近检测</h2><span>实时更新 · 匿名展示</span></div>
+      <div class="rows">
+        <div class="row"><b>GeForce RTX 4070 SUPER</b><span>极致画质 <em class="mono">92 FPS</em></span></div>
+        <div class="row"><b>Apple M3 Pro</b><span>高画质 <em class="mono">61 FPS</em></span></div>
+        <div class="row"><b>骁龙 8 Gen 3</b><span>中画质 <em class="mono">44 FPS</em></span></div>
+        <div class="row"><b>Radeon RX 7800 XT</b><span>极致画质 <em class="mono">88 FPS</em></span></div>
+        <div class="row"><b>天玑 9300</b><span>中画质 <em class="mono">47 FPS</em></span></div>
+      </div>
+    </section>
+    <footer class="wrap foot"><span>© 2026 FrameLab · 浏览器端性能基准</span><span>检测结果仅供参考，以实际游戏表现为准</span></footer>
+  </div>
+
+  <div class="party" id="party" hidden aria-hidden="true">
+    <div class="world" id="world">
+      <img class="bg" id="bg" alt="">
+      <div class="shade"></div>
+      <div class="rays"></div>
+      <div id="memes"></div>
+      <video class="fire" id="fire" muted playsinline webkit-playsinline preload="auto"></video>
+      <canvas class="fx" id="fx"></canvas>
+      <div class="center"><div class="stack" id="stack"><div class="heromeme" id="hero"></div><div class="big67">67</div><div class="chant" id="chant">676767</div></div></div>
+      <div id="pops"></div>
+    </div>
+    <div class="ticker top"><span id="t1"></span></div>
+    <div class="ticker bottom"><span id="t2"></span></div>
+    <div class="grain" id="grain"></div>
+    <div class="flash" id="flash"></div>
+  </div>
+  <div class="impact" id="impact" aria-hidden="true" hidden>67</div>
+  <audio id="music" loop playsinline preload="none"></audio>
+
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+
+    // ================= 素材 =================
+    var MUSIC = "./audio/music.m4a";
+    var FIRE = "./fx/fireball.mp4";
+    var MEMES = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return "./memes/" + i + ".webp"; });
+    var BG_ORDER = [4, 0, 2, 6, 3, 5, 1, 7];
+    var MEME_ORDER = [5, 3, 1, 4, 0, 6, 2, 7];
+    // CC0 sprites by Luis Zuno. Fireball footage by cottonbro studio on Pexels.
+    var SHEETS = [{ src: "./fx/explosion-2.png", size: 64, image: null }, { src: "./fx/explosion-4.png", size: 128, image: null }];
+    var BEAT = 60 / 130;              // 音乐已裁到第一拍，循环长度正好 120 拍
+
+    var A = { imgs: [], fireURL: null, musicURL: null, buffer: null, done: false };
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = null;
+    try { if (AC) ctx = new AC(); } catch (e) { ctx = null; }
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+
+    function loadImage(src) {
+      return new Promise(function (resolve) {
+        var im = new Image();
+        im.decoding = "async";
+        im.onload = function () {
+          var p = im.decode ? im.decode() : Promise.resolve();
+          p.catch(function () {}).then(function () { resolve(im); });
+        };
+        im.onerror = function () { resolve(null); };
+        im.src = src;
+      });
+    }
+    function decodeAudio(buf) {
+      return new Promise(function (resolve, reject) {
+        var p = ctx.decodeAudioData(buf, resolve, reject);
+        if (p && p.then) p.then(resolve, reject);
+      });
+    }
+
+    // 打开页面就开始下载，等对方读完介绍点按钮时基本已经加载好
+    var musicJob = fetch(MUSIC).then(function (r) {
+      if (!r.ok) throw new Error("music");
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      A.musicURL = URL.createObjectURL(new Blob([buf], { type: "audio/mp4" }));
+      return ctx ? decodeAudio(buf) : null;
+    }).then(function (b) { A.buffer = b; }).catch(function () {});
+    Promise.all([
+      musicJob,
+      Promise.all(MEMES.map(loadImage)).then(function (list) { A.imgs = list; }),
+      Promise.all(SHEETS.map(function (s) { return loadImage(s.src).then(function (im) { s.image = im; }); })),
+      fetch(FIRE).then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (b) { if (b) A.fireURL = URL.createObjectURL(b); }).catch(function () {}),
+    ]).then(function () { A.done = true; });
+
+    // ================= 伪装页：真实设备信息 =================
+    function gpuName() {
+      try {
+        var c = document.createElement("canvas");
+        var gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+        if (!gl) return "";
+        var ext = gl.getExtension("WEBGL_debug_renderer_info");
+        var s = String((ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || "");
+        var m = s.match(/^ANGLE \((.*)\)$/);
+        if (m) { var parts = m[1].split(", "); s = parts.length > 1 ? parts[1] : parts[0]; }
+        s = s.replace(/\(0x[0-9a-f]+\)/ig, "").replace(/Direct3D.*$/i, "").replace(/\s+/g, " ").trim();
+        var lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+        return s;
+      } catch (e) { return ""; }
+    }
+    var GPU = gpuName() || "集成显卡";
+    var GPU_SHORT = GPU.replace(/^(NVIDIA|AMD|Intel\(R\)|Intel|Apple|Qualcomm\(TM\)|Qualcomm)\s+/i, "").replace(/\(TM\)|\(R\)/g, "").slice(0, 22).trim() || "你的显卡";
+    var CORES = navigator.hardwareConcurrency || 0;
+    var dpr = window.devicePixelRatio || 1;
+    $("d-gpu").textContent = GPU;
+    $("d-gpu").title = GPU;
+    $("d-cpu").textContent = CORES ? CORES + " 线程" : "—";
+    $("d-mem").textContent = navigator.deviceMemory ? (navigator.deviceMemory >= 8 ? "≥ 8 GB" : navigator.deviceMemory + " GB") : "—";
+    var sw = screen.width || window.innerWidth, sh = screen.height || window.innerHeight;
+    $("d-screen").textContent = Math.round(sw * dpr) + " × " + Math.round(sh * dpr) + " @" + dpr + "x";
+
+    // ================= 伪装页：检测流程 =================
+    var fpsNow = 60, inferNow = .2;
+    var STAGES = [
+      { name: "GPU 光栅化", end: 1400, val: function () { return Math.round(fpsNow) + " FPS"; } },
+      { name: "着色器编译", end: 2900, val: function () { return Math.round(38 + Math.random() * 50) + " ms"; } },
+      { name: "CPU 多线程", end: 4400, val: function () { return (CORES || 8) + " 线程"; } },
+      { name: "内存带宽", end: 5900, val: function () { return (18 + Math.random() * 30).toFixed(1) + " GB/s"; } },
+      { name: "AI 推理 (INT8)", end: 7300, val: function () { return inferNow < .05 ? "<0.05 ms" : inferNow.toFixed(2) + " ms"; } },
+      { name: "GTA VI 画质匹配", end: 1e9, val: function () { return "67"; } },
+    ];
+    var CURVE = [[0, 0], [1400, 15], [2900, 30], [4400, 42], [5900, 53], [7300, 63], [7900, 67]];
+    var HOLD = 7900, GO = 9300, MAX_WAIT = 18000;
+    var WAIT_LABELS = ["正在生成报告…", "正在上传样本…", "服务器排队中…"];
+    var plot = $("plot");
+    var bars = [];
+    for (var b = 0; b < 24; b++) bars.push(plot.appendChild(document.createElement("i")));
+    var stageEls = STAGES.map(function (s) {
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="ico"></span><span></span><span class="val mono">等待</span>';
+      li.children[1].textContent = s.name;
+      $("stages").appendChild(li);
+      return li;
+    });
+    var N = 48;
+    var tensor = new Float32Array(N * N);
+    for (var q = 0; q < tensor.length; q++) tensor[q] = (q % 17 - 8) / 8;
+    var act = new Float32Array(tensor.length);
+    var started = false, lastPct = -1, lastLabel = "", stageAt = -1;
+    var music = $("music");
+    var ARC = 515.2;
+
+    function sampleInference() {
+      var t0 = performance.now();
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var dot = 0;
+        for (var k = 0; k < N; k++) dot += tensor[r * N + k] * tensor[c * N + k];
+        act[r * N + c] = dot > 0 ? dot : 0;
+      }
+      return performance.now() - t0;
+    }
+    function showMetrics(times) {
+      var sorted = times.slice().sort(function (x, y) { return x - y; });
+      var p95 = sorted[Math.ceil(sorted.length * .95) - 1];
+      var mean = times.reduce(function (s, t) { return s + t; }, 0) / times.length;
+      fpsNow = 1000 / mean;
+      $("fps").textContent = fpsNow.toFixed(1);
+      $("p95").textContent = p95.toFixed(1) + " ms";
+      inferNow = sampleInference();
+      var recent = times.slice(-bars.length);
+      var scale = Math.max.apply(null, [33.3].concat(recent));
+      $("scale").textContent = "0–" + scale.toFixed(0) + " ms";
+      bars.forEach(function (bar, i) {
+        var t = recent[i - bars.length + recent.length] || 0;
+        bar.style.setProperty("--level", Math.max(4, t / scale * 100) + "%");
+      });
+    }
+    function setStage(i) {
+      if (i === stageAt) return;
+      for (var s = 0; s < stageEls.length; s++) {
+        var li = stageEls[s];
+        if (s < i && !li.classList.contains("done")) {
+          li.className = "done";
+          li.children[2].textContent = STAGES[s].val();
+        } else if (s === i) { li.className = "run"; li.children[2].textContent = "测试中"; }
+      }
+      stageAt = i;
+    }
+    function showProgress(el) {
+      var i = 1;
+      while (i < CURVE.length && CURVE[i][0] <= el) i++;
+      var pct = 67;
+      if (i < CURVE.length) {
+        var a = CURVE[i - 1], z = CURVE[i];
+        pct = Math.floor(a[1] + (z[1] - a[1]) * (el - a[0]) / (z[0] - a[0]));
+      }
+      var si = 0;
+      while (si < STAGES.length - 1 && el >= STAGES[si].end) si++;
+      setStage(si);
+      var label = STAGES[si].name + "…";
+      if (el >= HOLD) label = "正在生成报告…";
+      if (el > GO) label = WAIT_LABELS[Math.floor((el - GO) / 1600) % WAIT_LABELS.length];
+      if (pct !== lastPct) {
+        lastPct = pct;
+        $("arc").style.strokeDashoffset = (ARC * (1 - pct / 100)).toFixed(1);
+        $("percent").textContent = pct + "%";
+        $("progress").setAttribute("aria-valuenow", pct);
+      }
+      if (label !== lastLabel) { lastLabel = label; $("label").textContent = label; }
+    }
+
+    function begin() {
+      if (started) return;
+      started = true;
+      // 全屏（检测要“准确测量帧率”）
+      try {
+        var de = document.documentElement;
+        var fs = de.requestFullscreen || de.webkitRequestFullscreen;
+        if (fs) { var fp = fs.call(de, { navigationUI: "hide" }); if (fp && fp.catch) fp.catch(function () {}); }
+      } catch (e) {}
+      // 在点击手势里解锁声音
+      if (ctx) {
+        try {
+          ctx.resume();
+          var sb = ctx.createBufferSource();
+          sb.buffer = ctx.createBuffer(1, 1, 22050);
+          sb.connect(ctx.destination);
+          sb.start(0);
+        } catch (e) {}
+      }
+      try {
+        music.src = A.musicURL || MUSIC;
+        music.muted = true;
+        var mp = music.play();
+        if (mp && mp.catch) mp.catch(function () {});
+      } catch (e) {}
+
+      $("start").disabled = true;
+      $("start").firstChild.textContent = "检测中… ";
+      $("mode").textContent = "实时采样";
+      $("mode").classList.add("live");
+      $("tier").textContent = "计算中…";
+      setTimeout(function () {
+        try { $("console").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { $("console").scrollIntoView(); }
+      }, 350);
+      var t0 = performance.now(), prev = 0, nextRead = 0, nextScore = 0, times = [];
+      function step(now) {
+        var el = Math.max(0, now - t0);
+        if (el >= GO && (A.done || el >= MAX_WAIT)) { reveal(); return; }
+        showProgress(el);
+        if (el < HOLD) {
+          if (prev && now - prev < 250) times.push(now - prev);
+          if (times.length > 96) times.shift();
+          if (times.length >= 10 && now >= nextRead) { showMetrics(times); nextRead = now + 380; }
+          if (now >= nextScore) { $("score").textContent = String(1000 + Math.floor(Math.random() * 8999)); nextScore = now + 70; }
+        } else if ($("score").textContent !== "67") {
+          $("score").textContent = "67";
+          $("tier").textContent = "67";
+          $("mode").textContent = "生成报告";
+        }
+        if (el > HOLD + 600) $("percent").classList.add("twitch");
+        prev = now;
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    $("start").addEventListener("click", begin);
+
+    // ================= 声音：放大 + 削波失真 =================
+    var bus = null, clock = null, usingElement = false;
+    var noiseBuf = null;
+    function shaperCurve(k) {
+      var n = 2048, curve = new Float32Array(n), norm = Math.tanh(k);
+      for (var i = 0; i < n; i++) { var x = i * 2 / (n - 1) - 1; curve[i] = Math.tanh(k * x) / norm; }
+      return curve;
+    }
+    function buildChain() {
+      var pre = ctx.createGain(); pre.gain.value = 2.2;
+      var bass = ctx.createBiquadFilter(); bass.type = "lowshelf"; bass.frequency.value = 110; bass.gain.value = 10;
+      var mid = ctx.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 2400; mid.Q.value = .8; mid.gain.value = 4;
+      var shaper = ctx.createWaveShaper(); shaper.curve = shaperCurve(3.4);
+      var master = ctx.createGain(); master.gain.value = 1;
+      pre.connect(bass); bass.connect(mid); mid.connect(shaper); shaper.connect(master); master.connect(ctx.destination);
+      bus = pre;
+    }
+    function useElement() {
+      if (usingElement) return;
+      usingElement = true;
+      try {
+        if (A.musicURL && music.getAttribute("src") !== A.musicURL) music.src = A.musicURL;
+        music.currentTime = 0;
+        music.muted = false;
+        music.volume = 1;
+        var p = music.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+      clock = function () { return music.currentTime; };
+    }
+    function startAudio() {
+      if (ctx && A.buffer) {
+        try {
+          ctx.resume();
+          buildChain();
+          var src = ctx.createBufferSource();
+          src.buffer = A.buffer; src.loop = true;
+          src.connect(bus);
+          var at = ctx.currentTime + .02;
+          src.start(at);
+          clock = function () { return ctx.currentTime - at; };
+          music.pause();
+          party.setAttribute("data-audio", "webaudio");
+          setTimeout(function () {
+            if (ctx.state !== "running") { try { src.stop(); } catch (e) {} useElement(); }
+            party.setAttribute("data-audio", usingElement ? "element" : "webaudio:" + ctx.state);
+          }, 450);
+        } catch (e) { useElement(); }
+      } else {
+        if (ctx) { try { ctx.resume(); buildChain(); } catch (e) { bus = null; } }
+        useElement();
+      }
+    }
+    function boom(at) {
+      if (!bus) return;
+      try {
+        at = at || ctx.currentTime;
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(120, at);
+        o.frequency.exponentialRampToValueAtTime(32, at + .7);
+        g.gain.setValueAtTime(.0001, at);
+        g.gain.exponentialRampToValueAtTime(1.8, at + .012);
+        g.gain.exponentialRampToValueAtTime(.001, at + 1.2);
+        o.connect(g); g.connect(bus); o.start(at); o.stop(at + 1.25);
+        if (!noiseBuf) {
+          var len = Math.floor(ctx.sampleRate * .35), d;
+          noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); d = noiseBuf.getChannelData(0);
+          for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        }
+        var nb = noiseBuf, ns = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
+        ns.buffer = nb; lp.type = "lowpass"; lp.frequency.value = 1400; ng.gain.value = 1.2;
+        ns.connect(lp); lp.connect(ng); ng.connect(bus); ns.start(at);
+      } catch (e) {}
+    }
+    function horn(at, dur) {
+      var g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 3200;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(.42, at + .015);
+      g.gain.setValueAtTime(.42, at + dur - .03);
+      g.gain.linearRampToValueAtTime(0, at + dur);
+      lp.connect(g); g.connect(bus);
+      [466, 587, 466 * 1.007, 698].forEach(function (f) {
+        var o = ctx.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(f * .82, at);
+        o.frequency.exponentialRampToValueAtTime(f, at + .05);
+        o.connect(lp); o.start(at); o.stop(at + dur + .02);
+      });
+    }
+    function airhorn(at, short) {
+      if (!bus) return;
+      try {
+        at = at || ctx.currentTime;
+        if (short) { horn(at, .12); horn(at + .16, .4); return; }
+        horn(at, .12); horn(at + .16, .12); horn(at + .32, .12); horn(at + .5, .8);
+      } catch (e) {}
+    }
+    function buzz(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {} }
+
+    // ================= 67 现场 =================
+    var party = $("party"), world = $("world"), stack = $("stack"), memeBox = $("memes"), pops = $("pops");
+    var bg = $("bg"), fire = $("fire"), fxCanvas = $("fx"), fx = fxCanvas.getContext("2d"), grain = $("grain"), flashEl = $("flash");
+    var Q = .4;  // 特效画布 0.4 倍分辨率，故意糊
+    var W = 0, H = 0, memes = [], booms = [], parts = [], bolts = [], sparks = [], shocks = [];
+    var SPARK_COLORS = ["#fff6a0", "#ffd000", "#ff7a00", "#ff2a00", "#ffffff"];
+    var kick = 0, beats = 0, lastBeat = null, revealAt = 0, lastFrame = 0, bgi = 0, chi = 0, mi = 0, invertUntil = 0;
+    var heroImgs = [], hi = 0, heroBorn = 0;
+    // 手机默认精简模式；桌面端如果实测掉帧也会自动切过去
+    var LITE = false;
+    try { LITE = matchMedia("(pointer: coarse)").matches || Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600; } catch (e) {}
+    var STATIC_MEMES = [0, 2, 4, 6, 7];          // 漂浮的小图在精简模式下只用静态图，动图只放在中间大卡片
+    var fireOn = false, fireBox = null, fireCv = null, fireCtx = null;
+    var perfN = 0, perfSum = 0, frameNo = 0, statSum = 0, statMax = 0;
+    var emojiCache = {};
+    var EMOJI = ["😂", "🔥", "💯", "😭", "🗿", "💀", "‼️", "6️⃣", "7️⃣", "🤣"];
+    var COLORS = ["#ffee00", "#ff00c8", "#00f0ff", "#ff2a00", "#7dff00", "#ffffff"];
+    var CHANTS = ["676767676767", "SIX SEVEN!!!", "检测结果：67", "6 7 6 7 6 7", "综合得分：67", "GTA VI 画质：67", "67 67 67 67", "你的设备：67"];
+    var POPS = [
+      "67!!!", "SIX SEVEN", "6 7", "检测结果：67", "跑分：67", "GTA VI 画质：67 档", "帧率：67 FPS",
+      "GPU 温度：67℃", "延迟：67 ms", "超越了 67% 的用户", "AI 推理结果：67", "6️⃣7️⃣", "恭喜你被 67 了",
+      GPU_SHORT + "：67 分", CORES ? CORES + " 线程？不，67 线程" : "67 线程", "内存：67 GB", "67 67 67",
+      "报告已生成：67", "建议画质：67",
+    ];
+
+    function rand(a, z) { return a + Math.random() * (z - a); }
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+    function measure() {
+      var r = world.getBoundingClientRect();
+      W = r.width; H = r.height;
+      fxCanvas.width = Math.max(1, Math.round(W * Q));
+      fxCanvas.height = Math.max(1, Math.round(H * Q));
+      fx.setTransform(Q, 0, 0, Q, 0, 0);
+      fx.imageSmoothingEnabled = false;
+    }
+
+    function makeGrain() {
+      try {
+        var c = document.createElement("canvas"); c.width = c.height = 80;
+        var g = c.getContext("2d"), img = g.createImageData(80, 80);
+        for (var i = 0; i < img.data.length; i += 4) {
+          var v = Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = Math.random() * 255; img.data[i + 2] = v; img.data[i + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        grain.style.backgroundImage = "url(" + c.toDataURL() + ")";
+      } catch (e) {}
+    }
+
+    function maxMemes() { return LITE ? 4 : 8; }
+    function maxParts() { return LITE ? 24 : 60; }
+    function setLite() {
+      LITE = true;
+      party.classList.add("lite");
+      while (memes.length > maxMemes()) memes.shift().el.remove();
+      if (parts.length > maxParts()) parts.splice(0, parts.length - maxParts());
+    }
+    function emojiSprite(ch) {
+      var c = emojiCache[ch];
+      if (c) return c;
+      c = document.createElement("canvas"); c.width = c.height = 40;
+      var g = c.getContext("2d");
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = "32px sans-serif";
+      g.fillText(ch, 20, 22);
+      emojiCache[ch] = c;
+      return c;
+    }
+    function buildHero() {
+      var box = $("hero");
+      BG_ORDER.slice().reverse().forEach(function (idx) {
+        if (!A.imgs[idx]) return;
+        var im = document.createElement("img");
+        im.src = MEMES[idx]; im.alt = ""; im.draggable = false;
+        box.appendChild(im);
+        heroImgs.push(im);
+      });
+      if (!heroImgs.length) box.hidden = true;
+    }
+    function nextHero() {
+      if (!heroImgs.length) return;
+      heroImgs[hi % heroImgs.length].classList.remove("on");
+      hi++;
+      heroImgs[hi % heroImgs.length].classList.add("on");
+      heroBorn = performance.now();
+    }
+    function edgeX() { return (Math.random() < .5 ? rand(.04, .26) : rand(.74, .96)) * W; }
+    function spawnMeme(x, y) {
+      var order = LITE ? STATIC_MEMES : MEME_ORDER;
+      var idx = order[mi++ % order.length];
+      var im = A.imgs[idx];
+      var vmin = Math.min(W, H);
+      var w = vmin * (W < H ? rand(.44, .62) : rand(.3, .44));
+      var h = im ? w * im.naturalHeight / im.naturalWidth : w;
+      if (h > H * .5) { w *= H * .5 / h; h = H * .5; }
+      var el;
+      if (im) { el = document.createElement("img"); el.src = MEMES[idx]; el.alt = ""; el.draggable = false; }
+      else { el = document.createElement("div"); el.textContent = "67"; }
+      el.className = "meme";
+      el.style.width = w + "px"; el.style.height = h + "px";
+      memeBox.appendChild(el);
+      var speed = rand(70, 180), ang = rand(0, Math.PI * 2);
+      var m = {
+        el: el, w: w, h: h,
+        x: x == null ? rand(0, W - w) : x - w / 2, y: y == null ? rand(0, H - h) : y - h / 2,
+        vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+        r: rand(-20, 20), vr: rand(-50, 50), born: performance.now(),
+      };
+      if (memes.length >= maxMemes()) { var old = memes.shift(); old.el.remove(); }
+      memes.push(m);
+    }
+
+    // 爆炸：序列帧 + 像素火星 + 冲击波环。特效画布在中间大卡片下面，所以只会从卡片后面炸出来
+    function explode(x, y, scale, big) {
+      var sheet = SHEETS[big || Math.random() < .6 ? 1 : 0];
+      var d = Math.min(W, H) * (scale || rand(.4, .7));
+      if (sheet.image) {
+        booms.push({ x: x, y: y, d: d, t: performance.now(), s: sheet, rot: Math.random() < .5 });
+        if (booms.length > 18) booms.shift();
+      }
+      var n = (LITE ? 8 : 14) + (big ? 10 : 0);
+      for (var i = 0; i < n; i++) {
+        var a = rand(0, Math.PI * 2), v = rand(250, 900) * (scale || .6);
+        sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: rand(.35, .8), c: pick(SPARK_COLORS), s: rand(5, 11) });
+      }
+      var cap = LITE ? 70 : 140;
+      if (sparks.length > cap) sparks.splice(0, sparks.length - cap);
+      if (big) shock(x, y, d * 1.1);
+    }
+    function shock(x, y, r) {
+      shocks.push({ x: x, y: y, r: r, t: performance.now() });
+      if (shocks.length > 6) shocks.shift();
+    }
+    // 在中间大卡片的边框上取一点（略往外），爆炸就像从卡片后面炸出来；竖屏优先上下边，横屏优先左右边
+    var HR = null;
+    function heroRect() {
+      var r = $("hero").getBoundingClientRect(), w = world.getBoundingClientRect();
+      if (r.width < 10) return { x: W * .2, y: H * .2, w: W * .6, h: H * .6 };
+      return { x: r.left - w.left, y: r.top - w.top, w: r.width, h: r.height };
+    }
+    function rim(side) {
+      var R = HR || (HR = heroRect());
+      if (side == null) side = pick(W < H ? [0, 2, 0, 2, 1, 3] : [1, 3, 1, 3, 0, 2]);
+      var t = rand(.05, .95), out = Math.min(W, H) * rand(0, .07);
+      if (side === 0) return [R.x + t * R.w, R.y - out];
+      if (side === 1) return [R.x + R.w + out, R.y + t * R.h];
+      if (side === 2) return [R.x + t * R.w, R.y + R.h + out];
+      return [R.x - out, R.y + t * R.h];
+    }
+    function blastAt(pt, scale, big) { explode(pt[0], pt[1], scale, big); }
+    function emojiBurst(x, y, n, power) {
+      if (LITE) n = Math.ceil(n / 2);
+      for (var i = 0; i < n; i++) {
+        var a = rand(0, Math.PI * 2), v = rand(200, 700) * (power || 1);
+        parts.push({ ch: pick(EMOJI), x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 250, r: rand(0, 6), vr: rand(-8, 8), s: rand(30, 80), life: rand(1, 1.8) });
+      }
+      if (parts.length > maxParts()) parts.splice(0, parts.length - maxParts());
+    }
+    function bolt() {
+      var x = rand(.1, .9) * W, y = 0, pts = [[x, y]];
+      while (y < H * rand(.6, 1)) { x += rand(-.12, .12) * W; y += rand(.06, .14) * H; pts.push([x, y]); }
+      bolts.push({ pts: pts, t: performance.now(), c: pick(["#0077ff", "#d900ff", "#ff0033"]) });
+    }
+    function pop(text, x, y) {
+      var d = document.createElement("div");
+      d.className = "pop";
+      d.textContent = text;
+      var len = 0;
+      for (var i = 0; i < text.length; i++) len += text.charCodeAt(i) > 255 ? 1 : .58;
+      var fs = Math.min(Math.min(W, H) * rand(.06, .09), W * .55 / Math.max(len, 1));
+      var half = fs * len / 2 + 10, lo = W * .06 + half, hi = W * .94 - half;
+      if (x == null) x = rand(lo, Math.max(lo, hi));
+      x = Math.min(Math.max(x, lo), Math.max(lo, hi));
+      d.style.fontSize = fs + "px";
+      d.style.left = x + "px";
+      d.style.top = (y == null ? (Math.random() < .5 ? rand(.16, .34) : rand(.66, .84)) * H : y) + "px";
+      d.style.color = pick(COLORS);
+      d.style.setProperty("--r", rand(-24, 24) + "deg");
+      pops.appendChild(d);
+      setTimeout(function () { d.remove(); }, 1300);
+    }
+    function flash(strength, color) {
+      flashEl.style.background = color || "#fff";
+      if (flashEl.animate) flashEl.animate([{ opacity: strength }, { opacity: 0 }], { duration: 260, easing: "ease-out" });
+    }
+    // 火球不再用全屏 mix-blend-mode：把视频缩到 128px 小画布，按亮度转成透明度，再画进低分辨率特效层
+    function fireball() {
+      if (!fire.src) return;
+      try {
+        if (!fireCv) {
+          fireCv = document.createElement("canvas"); fireCv.width = 128; fireCv.height = 103;
+          fireCtx = fireCv.getContext("2d", { willReadFrequently: true });
+        }
+        var w = W * rand(.9, 1.4), h = w * 514 / 640;
+        fireBox = { x: rand(.3, .7) * W - w / 2, y: rand(.35, .65) * H - h / 2, w: w, h: h, flip: Math.random() < .5 };
+        fire.currentTime = 0;
+        var p = fire.play();
+        fireOn = true;
+        if (p && p.catch) p.catch(function () { fireOn = false; });
+      } catch (e) { fireOn = false; }
+    }
+    function drawFire() {
+      if (!fireOn || fire.readyState < 2) return;
+      try {
+        fireCtx.drawImage(fire, 0, 0, 128, 103);
+        var img = fireCtx.getImageData(0, 0, 128, 103), d = img.data;
+        for (var i = 0; i < d.length; i += 4) {
+          var m = d[i] > d[i + 1] ? d[i] : d[i + 1];
+          if (d[i + 2] > m) m = d[i + 2];
+          d[i + 3] = m < 24 ? 0 : (m > 200 ? 255 : (m - 24) * 1.45);
+        }
+        fireCtx.putImageData(img, 0, 0);
+        var b = fireBox;
+        if (b.flip) { fx.save(); fx.translate(b.x + b.w, b.y); fx.scale(-1, 1); fx.drawImage(fireCv, 0, 0, b.w, b.h); fx.restore(); }
+        else fx.drawImage(fireCv, b.x, b.y, b.w, b.h);
+      } catch (e) { fireOn = false; }
+    }
+    function nextBackdrop() {
+      var idx = BG_ORDER[bgi++ % BG_ORDER.length];
+      if (A.imgs[idx]) bg.src = MEMES[idx];
+    }
+
+    function onBeat(k) {
+      var pair = W < H ? [0, 2] : [3, 1];
+      if (k % 2 === 0) blastAt(rim(pair[(k / 2) % 2]), rand(.5, .75));
+      if (k % 4 === 0) {
+        world.setAttribute("data-tint", (k / 4) % 4);
+        nextHero();
+        // 换图时左右各炸一个大的 + 从卡片后面扩散出一圈冲击波
+        blastAt(rim(pair[0]), rand(.7, .95), true);
+        blastAt(rim(pair[1]), rand(.7, .95), true);
+        shock(W / 2, H / 2, Math.min(W, H) * .75);
+      }
+      if (k % 8 === 2) nextBackdrop();
+      if (k % 4 === 2) pop(pick(POPS));
+      if (k % 4 === 1 && k > 2) spawnMeme();
+      if (k % 4 === 0) $("chant").textContent = CHANTS[chi++ % CHANTS.length];
+      if (k % 16 === 8) fireball();
+      if (k % 4 === 3) emojiBurst(edgeX(), rand(.3, .7) * H, 2, .6);
+      if (k > 0 && k % 16 === 0) drop();
+    }
+    function drop() {
+      kick = .5;
+      invertUntil = performance.now() + BEAT * 1000;
+      world.classList.add("inv");
+      boom();
+      buzz([180, 60, 180]);
+      bolt();
+      // 高潮：沿四周炸一圈，再叠两道冲击波
+      [0, 1, 2, 3, 0, 2].forEach(function (side) { blastAt(rim(side), rand(.75, 1.05), true); });
+      shock(W / 2, H / 2, Math.max(W, H) * .7);
+      setTimeout(function () { shock(W / 2, H / 2, Math.max(W, H) * .9); }, 140);
+      emojiBurst(W / 2, H / 2, 12, 1.2);
+      spawnMeme();
+    }
+    function smash(x, y) {
+      kick = 1;
+      boom();
+      airhorn(0, true);
+      buzz(90);
+      explode(x, y, rand(.8, 1.05), true);
+      emojiBurst(x, y, 8, 1);
+      spawnMeme(x, y);
+      nextHero();
+      if (Math.random() < .6) pop(pick(POPS), x, y);
+      if (usingElement && music.paused) { var p = music.play(); if (p && p.catch) p.catch(function () {}); }
+      if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+    }
+
+    function draw(now, dt) {
+      fx.clearRect(0, 0, W, H);
+      drawFire();
+      // 冲击放射线
+      if (kick > .2) {
+        fx.save();
+        fx.globalAlpha = Math.min(.28, kick * .3);
+        fx.fillStyle = "#fff";
+        var cx = W / 2, cy = H / 2, R = Math.max(W, H);
+        for (var i = 0; i < 28; i++) {
+          var a = i / 28 * Math.PI * 2 + now / 900;
+          fx.beginPath();
+          fx.moveTo(cx + Math.cos(a) * R * .22, cy + Math.sin(a) * R * .22);
+          fx.lineTo(cx + Math.cos(a - .025) * R, cy + Math.sin(a - .025) * R);
+          fx.lineTo(cx + Math.cos(a + .025) * R, cy + Math.sin(a + .025) * R);
+          fx.fill();
+        }
+        fx.restore();
+      }
+      // 闪电
+      for (var j = bolts.length - 1; j >= 0; j--) {
+        var bo = bolts[j], age = (now - bo.t) / 1000;
+        if (age > .3) { bolts.splice(j, 1); continue; }
+        fx.save();
+        fx.globalAlpha = 1 - age / .3;
+        fx.lineJoin = "bevel";
+        fx.beginPath();
+        bo.pts.forEach(function (p, n) { if (n) fx.lineTo(p[0], p[1]); else fx.moveTo(p[0], p[1]); });
+        fx.strokeStyle = bo.c; fx.lineWidth = 26; fx.stroke();
+        fx.strokeStyle = "#a8f8ff"; fx.lineWidth = 10; fx.stroke();
+        fx.strokeStyle = "#fff"; fx.lineWidth = 4; fx.stroke();
+        fx.restore();
+      }
+      // 冲击波环
+      for (var w = shocks.length - 1; w >= 0; w--) {
+        var sk = shocks[w], sa = (now - sk.t) / 450;
+        if (sa >= 1) { shocks.splice(w, 1); continue; }
+        var ease = 1 - Math.pow(1 - sa, 3);
+        fx.globalAlpha = 1 - sa;
+        fx.beginPath();
+        fx.arc(sk.x, sk.y, sk.r * (.15 + .85 * ease), 0, Math.PI * 2);
+        fx.strokeStyle = "#ffe36b"; fx.lineWidth = 30 * (1 - sa) + 4; fx.stroke();
+        fx.strokeStyle = "#fff"; fx.lineWidth = 10 * (1 - sa) + 2; fx.stroke();
+      }
+      fx.globalAlpha = 1;
+      // 爆炸序列帧
+      for (var k = booms.length - 1; k >= 0; k--) {
+        var e = booms[k], s = e.s, frames = s.image.naturalWidth / s.size;
+        var f = Math.floor((now - e.t) / 1000 * 18);
+        if (f >= frames) { booms.splice(k, 1); continue; }
+        if (e.rot) { fx.save(); fx.translate(e.x, e.y); fx.scale(-1, 1); fx.drawImage(s.image, f * s.size, 0, s.size, s.size, -e.d / 2, -e.d / 2, e.d, e.d); fx.restore(); }
+        else fx.drawImage(s.image, f * s.size, 0, s.size, s.size, e.x - e.d / 2, e.y - e.d / 2, e.d, e.d);
+      }
+      // 像素火星（叠加发光）
+      fx.globalCompositeOperation = "lighter";
+      for (var z = sparks.length - 1; z >= 0; z--) {
+        var sp = sparks[z];
+        sp.life -= dt;
+        if (sp.life <= 0) { sparks.splice(z, 1); continue; }
+        sp.vx *= .96; sp.vy = sp.vy * .96 + 600 * dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        fx.fillStyle = sp.c;
+        fx.fillRect(sp.x - sp.s / 2, sp.y - sp.s / 2, sp.s, sp.s);
+      }
+      fx.globalCompositeOperation = "source-over";
+      // 表情包粒子
+      for (var p = parts.length - 1; p >= 0; p--) {
+        var pt = parts[p];
+        pt.life -= dt;
+        if (pt.life <= 0) { parts.splice(p, 1); continue; }
+        pt.vy += 900 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.r += pt.vr * dt;
+        var cs = Math.cos(pt.r), sn = Math.sin(pt.r);
+        fx.setTransform(cs * Q, sn * Q, -sn * Q, cs * Q, pt.x * Q, pt.y * Q);
+        fx.drawImage(emojiSprite(pt.ch), -pt.s / 2, -pt.s / 2, pt.s, pt.s);
+      }
+      fx.setTransform(Q, 0, 0, Q, 0, 0);
+    }
+
+    function frame(now) {
+      var dt = Math.min(.05, (now - lastFrame) / 1000 || 0);
+      lastFrame = now;
+      var t = clock ? clock() : (now - revealAt) / 1000;
+      if (!isFinite(t)) t = (now - revealAt) / 1000;
+      var bt = Math.max(0, t) / BEAT, n = Math.floor(bt), frac = bt - n;
+      if (n !== lastBeat) { lastBeat = n; onBeat(beats++); }
+      var pulse = Math.pow(1 - frac, 2.4);
+      kick *= Math.pow(.015, dt);
+      if (invertUntil && now > invertUntil) { invertUntil = 0; world.classList.remove("inv"); }
+
+      // 平滑摆动，只有点击/高潮时才真抖，避免每帧随机抖动晃眼
+      var amp = 14 * kick;
+      world.style.transform = "translate3d(" + (Math.sin(t * 1.7) * 3 + rand(-amp, amp)).toFixed(1) + "px," + (Math.cos(t * 1.3) * 3 + rand(-amp, amp)).toFixed(1) + "px,0) rotate(" +
+        (rand(-1, 1) * 1.2 * kick).toFixed(2) + "deg) scale(" + (1 + .012 * pulse + .03 * kick).toFixed(4) + ")";
+      var hage = (now - heroBorn) / 1000;
+      var sc = (hage < .2 ? 1.18 - .18 * hage / .2 : 1) * (1 + .035 * pulse + .1 * kick);
+      stack.style.transform = "rotate(" + (Math.sin(t * 1.4) * 3) + "deg) scale(" + sc.toFixed(3) + ")";
+
+      for (var i = 0; i < memes.length; i++) {
+        var m = memes[i];
+        m.x += m.vx * dt; m.y += m.vy * dt; m.r += m.vr * dt;
+        if (m.x < 0) { m.x = 0; m.vx = Math.abs(m.vx); } else if (m.x > W - m.w) { m.x = W - m.w; m.vx = -Math.abs(m.vx); }
+        if (m.y < 0) { m.y = 0; m.vy = Math.abs(m.vy); } else if (m.y > H - m.h) { m.y = H - m.h; m.vy = -Math.abs(m.vy); }
+        var age = (now - m.born) / 1000;
+        var s = (age < .25 ? 2.2 - 1.2 * age / .25 : 1) * (1 + .05 * pulse);
+        m.el.style.transform = "translate3d(" + m.x.toFixed(1) + "px," + m.y.toFixed(1) + "px,0) rotate(" + m.r.toFixed(1) + "deg) scale(" + s.toFixed(3) + ")";
+      }
+      frameNo++;
+      statSum += dt; if (dt > statMax) statMax = dt;
+      if (frameNo % 120 === 0) {
+        party.setAttribute("data-fps", (120 / statSum).toFixed(1) + " fps, worst " + (statMax * 1000).toFixed(0) + " ms" + (LITE ? ", lite" : ""));
+        statSum = 0; statMax = 0;
+      }
+      if (!LITE && frameNo % 3 === 0) grain.style.transform = "translate3d(" + Math.floor(rand(0, 160)) + "px," + Math.floor(rand(0, 160)) + "px,0)";
+      draw(now, dt);
+      // 自动降级：开场 1 秒后统计 90 帧，平均低于 ~42fps 就切精简模式
+      if (!LITE && frameNo > 60 && perfN < 90) {
+        perfSum += dt; perfN++;
+        if (perfN === 90 && perfSum / perfN > 1 / 42) setLite();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function zoom67(origin) {
+      var im = $("impact");
+      if (!im.animate) return;
+      im.hidden = false;
+      var size = Math.min(window.innerWidth * 1.05, window.innerHeight * 1.1);
+      var a = im.animate([
+        { left: (origin.left + origin.width / 2) + "px", top: (origin.top + origin.height / 2) + "px", fontSize: Math.max(16, origin.height) + "px", transform: "translate(-50%,-50%)" },
+        { offset: .3, left: "50%", top: "50%", fontSize: size + "px", transform: "translate(-50%,-50%) rotate(-10deg)" },
+        { offset: .7, left: "50%", top: "50%", fontSize: size + "px", transform: "translate(-50%,-50%) rotate(6deg)" },
+        { left: "50%", top: "50%", fontSize: (size * 1.8) + "px", transform: "translate(-50%,-50%) rotate(6deg)", opacity: 0 },
+      ], { duration: 700, easing: "linear" });
+      a.onfinish = function () { im.hidden = true; };
+    }
+
+    function reveal() {
+      var origin = $("percent").getBoundingClientRect();
+      $("cover").hidden = true;
+      party.hidden = false;
+      document.body.classList.add("revealed");
+      window.scrollTo(0, 0);
+      if (LITE) party.classList.add("lite");
+      measure();
+      if (!LITE) makeGrain();
+      startAudio();
+      boom();
+      airhorn();
+      buzz([300, 60, 300, 60, 700]);
+      if (A.fireURL) fire.src = A.fireURL; else fire.src = FIRE;
+      fire.addEventListener("ended", function () { fireOn = false; });
+      nextBackdrop();
+      buildHero();
+      nextHero();
+      $("t1").textContent = "67 6767676767676767676767676767 SIX SEVEN 67 ".repeat(10);
+      $("t2").textContent = "检测结果：67 · 综合得分：67 · GTA VI 画质：67 · ".repeat(8);
+      zoom67(origin);
+      flash(.6);
+      kick = 1;
+      for (var i = 0; i < 4; i++) (function (i) { setTimeout(function () { spawnMeme(); }, 90 + i * 150); })(i);
+      [0, 1, 2, 3].forEach(function (side) { blastAt(rim(side), rand(.85, 1.1), true); });
+      shock(W / 2, H / 2, Math.max(W, H) * .8);
+      emojiBurst(W / 2, H / 2, 16, 1.3);
+
+      var titles = ["67 67 67 67 67 67", "6 7 6 7 6 7 6 7", "🔥67🔥67🔥67🔥", "SIX SEVEN!!!"], ti = 0;
+      setInterval(function () { document.title = titles[ti++ % titles.length]; }, 320);
+      $("icon").href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff00c8'/%3E%3Ctext x='16' y='25' font-family='Impact,Arial Black' font-size='24' fill='%23ffee00' stroke='%23000' stroke-width='1.5' text-anchor='middle'%3E67%3C/text%3E%3C/svg%3E";
+
+      revealAt = lastFrame = performance.now();
+      party.addEventListener("pointerdown", function (ev) {
+        var r = world.getBoundingClientRect();
+        smash(ev.clientX - r.left, ev.clientY - r.top);
+      });
+      document.addEventListener("keydown", function () { smash(W / 2, H / 2); });
+      window.addEventListener("resize", function () { measure(); HR = null; });
+      setTimeout(function () { HR = null; }, 800);
+      requestAnimationFrame(frame);
+    }
+  })();
+  </script>
+</body>
+</html>
